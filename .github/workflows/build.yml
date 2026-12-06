@@ -1,0 +1,32 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and test
+        shell: powershell
+        run: .\build.ps1 -Test
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SecondTaskbarClock
+          path: bin/SecondTaskbarClock.exe
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: powershell
+        run: gh release create "$env:GITHUB_REF_NAME" bin/SecondTaskbarClock.exe --title "Second Taskbar Clock $env:GITHUB_REF_NAME" --generate-notes
